@@ -1,0 +1,103 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+} from "firebase/auth";
+import { auth } from "@/lib/firebase";
+import { authErrorMessage } from "@/lib/auth-errors";
+import { AuthShell } from "@/components/auth/auth-shell";
+import {
+  Field,
+  PasswordField,
+  PrimaryButton,
+  GoogleButton,
+  FormError,
+  Divider,
+} from "@/components/auth/ui";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      router.push("/");
+    } catch (err) {
+      setError(authErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleGoogle() {
+    setError("");
+    setGoogleLoading(true);
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      router.push("/");
+    } catch (err) {
+      setError(authErrorMessage(err));
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
+
+  return (
+    <AuthShell
+      title="Welcome back"
+      description="Log in to continue to your InkSpace account."
+      footer={
+        <>
+          New to InkSpace?{" "}
+          <Link
+            href="/register"
+            className="font-medium text-rust underline-offset-4 hover:text-rust-dark hover:underline"
+          >
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <GoogleButton onClick={handleGoogle} loading={googleLoading} />
+
+      <div className="my-6">
+        <Divider>or</Divider>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Field
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <PasswordField
+          label="Password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <FormError message={error} />
+        <PrimaryButton type="submit" loading={loading}>
+          {loading ? "Logging in" : "Log in"}
+        </PrimaryButton>
+      </form>
+    </AuthShell>
+  );
+}
