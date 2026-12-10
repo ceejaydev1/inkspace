@@ -25,6 +25,16 @@ export function SiteHeader() {
                 </span>
                 <span className="font-medium">{name}</span>
               </span>
+              {profile?.role === "admin" && (
+  <Link href="/admin" className="font-medium text-ink-soft transition-colors hover:text-ink">
+    Admin
+  </Link>
+)}
+{(profile?.role === "author" || profile?.role === "admin") && (
+  <Link href="/dashboard" className="font-medium text-ink-soft transition-colors hover:text-ink">
+    Dashboard
+  </Link>
+)}
               <button
                 onClick={logout}
                 className="font-medium text-ink-soft outline-none transition-colors hover:text-ink focus-visible:text-rust"

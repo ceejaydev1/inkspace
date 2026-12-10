@@ -27,6 +27,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
       setUser(u);
+
       if (u) {
         try {
           setProfile(await ensureUserProfile(u));
@@ -34,15 +35,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.error("Could not load profile:", err);
           setProfile(null);
         }
+
+        try {
+          // Force refresh so the newest role claim is included
+          const idToken = await u.getIdToken(true);
+          await fetch("/api/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken }),
+          });
+        } catch (err) {
+          console.error("Could not start session:", err);
+        }
       } else {
         setProfile(null);
       }
+
       setLoading(false);
     });
     return unsubscribe;
   }, []);
 
-  const logout = () => signOut(auth);
+  const logout = async () => {
+    await fetch("/api/session", { method: "DELETE" });
+    await signOut(auth);
+  };
 
   return (
     <AuthContext.Provider value={{ user, profile, loading, logout }}>
