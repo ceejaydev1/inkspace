@@ -19,6 +19,7 @@ import {
   FormError,
   Divider,
 } from "@/components/auth/ui";
+import { startSession, homeFor } from "@/lib/session";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,8 +34,9 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      router.push("/");
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      const role = await startSession(cred.user);
+      router.push(homeFor(role));
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
@@ -46,8 +48,9 @@ export default function LoginPage() {
     setError("");
     setGoogleLoading(true);
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
-      router.push("/");
+      const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+      const role = await startSession(cred.user);
+      router.push(homeFor(role));
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {

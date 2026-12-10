@@ -7,6 +7,8 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const user = await getSessionUser();
+  console.log("DASHBOARD CHECK:", user);
+
   if (!user) redirect("/login");
   if (user.role !== "author" && user.role !== "admin") {
     redirect("/not-allowed");
