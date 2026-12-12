@@ -22,6 +22,7 @@ export type PublicArticle = ArticleSummary & {
   wordCount: number;
   seoTitle: string;
   seoDescription: string;
+  likesCount: number;
 };
 
 function ms(value: unknown): number {
@@ -87,12 +88,13 @@ export const getArticleBySlug = cache(
       if (snap.empty) return null;
       const d = snap.docs[0];
       const x = d.data();
-      return {
+        return {
         ...toSummary(d.id, x),
         content: x.content ?? "",
         wordCount: x.wordCount ?? 0,
         seoTitle: x.seoTitle ?? "",
         seoDescription: x.seoDescription ?? "",
+        likesCount: Number(x.likesCount ?? 0),
       };
     } catch (err) {
       console.error("Could not load article:", err);

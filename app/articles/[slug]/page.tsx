@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ArticleBody } from "@/components/article-body";
+import { LikeButton } from "@/components/like-button";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { getArticleBySlug } from "@/lib/articles-server";
 import { SITE_URL, formatDate } from "@/lib/site";
 
@@ -92,6 +94,16 @@ export default async function ArticlePage({ params }: Props) {
             {a.authorName}, {formatDate(a.publishedAt)}, {a.readingTime} min
             read
           </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <LikeButton articleId={a.id} initialCount={a.likesCount} />
+            <BookmarkButton
+              articleId={a.id}
+              slug={a.slug}
+              title={a.title}
+              authorName={a.authorName}
+            />
+          </div>
 
           <div className="mt-10 border-t border-rule pt-10">
             <ArticleBody content={a.content} />

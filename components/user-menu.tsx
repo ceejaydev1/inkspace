@@ -88,19 +88,27 @@ export function UserMenu({ links = [] }: { links?: MenuLink[] }) {
           </div>
 
           {links.length > 0 && (
-            <div className="border-b border-rule py-1">
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  role="menuitem"
-                  onClick={() => setOpen(false)}
-                  className={`${item} ${link.mobileOnly ? "sm:hidden" : ""}`}
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
+          <div className="border-b border-rule py-1">
+            <Link
+              href="/saved"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className={item}
+            >
+              Saved articles
+            </Link>
+            {links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={`${item} ${link.mobileOnly ? "sm:hidden" : ""}`}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
           )}
 
           <div className="py-1">
