@@ -24,6 +24,7 @@ const crumbLabels: Record<string, string> = {
   dashboard: "Dashboard",
   articles: "Articles",
   new: "New article",
+  edit: "Edit",
   admin: "Administration",
   queue: "Approval queue",
   users: "Users",
@@ -44,11 +45,11 @@ export function AppShell({
     ...(role === "admin" ? [{ label: "Manage", items: manage }] : []),
   ];
 
-  const crumbs = pathname
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => crumbLabels[segment] ?? segment);
-
+const crumbs = pathname
+  .split("/")
+  .filter((segment) => segment in crumbLabels)
+  .map((segment) => crumbLabels[segment]);
+  
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
