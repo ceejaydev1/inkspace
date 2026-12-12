@@ -1,10 +1,22 @@
 import { NextResponse } from "next/server";
-import { adminAuth } from "@/lib/firebase-admin";
 
 const EXPIRES_MS = 5 * 24 * 60 * 60 * 1000; // 5 days
 
+function envReport() {
+  const key = process.env.FIREBASE_ADMIN_PRIVATE_KEY ?? "";
+  return {
+    hasProjectId: !!process.env.FIREBASE_ADMIN_PROJECT_ID,
+    hasClientEmail: !!process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
+    keyLength: key.length,
+    keyStartsWithBegin: key.replace(/^["']/, "").startsWith("-----BEGIN"),
+    keyHasRealNewlines: key.includes("\n"),
+    keyHasEscapedNewlines: key.includes("\\n"),
+  };
+}
+
 export async function POST(req: Request) {
   try {
+    const { adminAuth } = await import("@/lib/firebase-admin");
     const { idToken } = await req.json();
     await adminAuth.verifyIdToken(idToken);
     const cookie = await adminAuth.createSessionCookie(idToken, {
@@ -22,10 +34,9 @@ export async function POST(req: Request) {
     return res;
   } catch (err) {
     console.error("SESSION ERROR:", err);
-    // Temporary: return the reason so it can be read in the browser.
-    // Remove the "error" field once everything works.
+    // Temporary diagnostics. Remove once everything works.
     return NextResponse.json(
-      { ok: false, error: String(err).slice(0, 300) },
+      { ok: false, error: String(err).slice(0, 300), env: envReport() },
       { status: 401 }
     );
   }
