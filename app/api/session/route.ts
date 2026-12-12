@@ -2,18 +2,6 @@ import { NextResponse } from "next/server";
 
 const EXPIRES_MS = 5 * 24 * 60 * 60 * 1000; // 5 days
 
-function envReport() {
-  const key = process.env.FIREBASE_ADMIN_PRIVATE_KEY ?? "";
-  return {
-    hasProjectId: !!process.env.FIREBASE_ADMIN_PROJECT_ID,
-    hasClientEmail: !!process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
-    keyLength: key.length,
-    keyStartsWithBegin: key.replace(/^["']/, "").startsWith("-----BEGIN"),
-    keyHasRealNewlines: key.includes("\n"),
-    keyHasEscapedNewlines: key.includes("\\n"),
-  };
-}
-
 export async function POST(req: Request) {
   try {
     const { adminAuth } = await import("@/lib/firebase-admin");
@@ -34,9 +22,11 @@ export async function POST(req: Request) {
     return res;
   } catch (err) {
     console.error("SESSION ERROR:", err);
-    // Temporary diagnostics. Remove once everything works.
+    // Temporary: split the message into short lines so it is readable.
+    const text = String(err);
+    const lines = text.match(/.{1,90}/g) ?? [];
     return NextResponse.json(
-      { ok: false, error: String(err).slice(0, 300), env: envReport() },
+      { ok: false, node: process.version, lines },
       { status: 401 }
     );
   }
