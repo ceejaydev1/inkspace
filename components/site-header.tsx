@@ -15,9 +15,16 @@ export function SiteHeader() {
         <Wordmark />
 
         <div className="flex items-center gap-5 text-sm">
+          <Link
+          href="/articles"
+          className="hidden font-medium text-ink-soft transition-colors hover:text-ink sm:inline"
+        >
+          Articles
+        </Link>
           {loading ? null : user ? (
             <>
               {canWrite && (
+                
                 <Link
                   href="/dashboard"
                   className="hidden font-medium text-ink-soft transition-colors hover:text-ink sm:inline"
