@@ -1,5 +1,6 @@
 export function authErrorMessage(err: unknown): string {
-  const code = (err as { code?: string })?.code ?? "";
+  const code =
+    (err as { code?: string })?.code ?? (err as Error)?.message ?? "";
 
   switch (code) {
     case "auth/email-already-in-use":
@@ -18,6 +19,8 @@ export function authErrorMessage(err: unknown): string {
       return "Network problem. Check your connection and try again.";
     case "auth/operation-not-allowed":
       return "This sign-in method is not enabled yet.";
+    case "session-failed":
+      return "Signed in, but the server could not start your session. Please try again later.";
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return ""; // the user closed the popup, so there is nothing to report
