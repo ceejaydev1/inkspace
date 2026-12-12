@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth-server";
+import { AppShell } from "@/components/app-shell";
 
 export default async function DashboardLayout({
   children,
@@ -7,11 +8,9 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const user = await getSessionUser();
-  console.log("DASHBOARD CHECK:", user);
-
   if (!user) redirect("/login");
   if (user.role !== "author" && user.role !== "admin") {
     redirect("/not-allowed");
   }
-  return <>{children}</>;
+  return <AppShell role={user.role}>{children}</AppShell>;
 }

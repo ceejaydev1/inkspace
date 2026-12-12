@@ -1,20 +1,27 @@
-import Link from "next/link";
-import { getSessionUser } from "@/lib/auth-server";
+import { PageHeader, Stats, Section, EmptyState } from "@/components/dashboard-ui";
 
-export default async function AdminPage() {
-  const user = await getSessionUser();
+export default function AdminPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link href="/" className="text-sm text-ink-soft hover:text-ink">
-        Back to InkSpace
-      </Link>
-      <h1 className="mt-6 font-display text-[32px] font-medium tracking-[-0.03em]">
-        Admin
-      </h1>
-      <p className="mt-2 text-[15px] text-ink-soft">
-        Signed in as {user?.email}. User management and the approval queue
-        will live here.
-      </p>
-    </main>
+    <>
+      <PageHeader
+        title="Administration"
+        description="Review submissions and manage people and content."
+      />
+
+      <Stats
+        items={[
+          { label: "Awaiting review", value: 0 },
+          { label: "Published articles", value: 0 },
+          { label: "Open reports", value: 0 },
+        ]}
+      />
+
+      <Section title="Needs your attention">
+        <EmptyState
+          title="Nothing to review"
+          text="Articles that authors submit for review will wait here for your approval."
+        />
+      </Section>
+    </>
   );
 }

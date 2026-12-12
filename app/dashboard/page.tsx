@@ -1,19 +1,44 @@
-import Link from "next/link";
-import { getSessionUser } from "@/lib/auth-server";
+import {
+  PageHeader,
+  ButtonLink,
+  Stats,
+  Section,
+  EmptyState,
+} from "@/components/dashboard-ui";
+import { FirstName } from "@/components/first-name";
 
-export default async function DashboardPage() {
-  const user = await getSessionUser();
+export default function DashboardPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link href="/" className="text-sm text-ink-soft hover:text-ink">
-        Back to InkSpace
-      </Link>
-      <h1 className="mt-6 font-display text-[32px] font-medium tracking-[-0.03em]">
-        Author dashboard
-      </h1>
-      <p className="mt-2 text-[15px] text-ink-soft">
-        Signed in as {user?.email}. Your articles and drafts will appear here.
-      </p>
-    </main>
+    <>
+      <PageHeader
+        title={
+          <>
+            Welcome back
+            <FirstName prefix=", " />
+          </>
+        }
+        description="Here is where your writing stands."
+        action={<ButtonLink href="/dashboard/articles/new">New article</ButtonLink>}
+      />
+
+      <Stats
+        items={[
+          { label: "Drafts", value: 0 },
+          { label: "In review", value: 0 },
+          { label: "Published", value: 0 },
+          { label: "Total views", value: 0 },
+        ]}
+      />
+
+      <Section title="Recent articles">
+        <EmptyState
+          title="You haven't written anything yet"
+          text="Start a draft. It saves as you write, and you can submit it for review when it's ready."
+          action={
+            <ButtonLink href="/dashboard/articles/new">Write your first article</ButtonLink>
+          }
+        />
+      </Section>
+    </>
   );
 }
