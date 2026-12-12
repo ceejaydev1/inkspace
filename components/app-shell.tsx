@@ -17,6 +17,7 @@ const writing: NavItem[] = [
 const manage: NavItem[] = [
   { href: "/admin", label: "Overview", exact: true },
   { href: "/admin/queue", label: "Approval queue" },
+  { href: "/admin/categories", label: "Categories" },
   { href: "/admin/users", label: "Users" },
 ];
 
@@ -28,6 +29,7 @@ const crumbLabels: Record<string, string> = {
   admin: "Administration",
   queue: "Approval queue",
   users: "Users",
+  categories: "Categories",
 };
 
 export function AppShell({
@@ -49,7 +51,7 @@ const crumbs = pathname
   .split("/")
   .filter((segment) => segment in crumbLabels)
   .map((segment) => crumbLabels[segment]);
-  
+
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {

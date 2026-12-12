@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ArticleList } from "@/components/article-list";
-import { getPublishedArticles } from "@/lib/articles-server";
+import { SearchForm } from "@/components/search-form";
+import { CategoryNav } from "@/components/category-nav";
+import { getCategories, getPublishedArticles } from "@/lib/articles-server";
 
 export const revalidate = 60;
 
@@ -13,7 +15,10 @@ export const metadata: Metadata = {
 };
 
 export default async function ArticlesPage() {
-  const articles = await getPublishedArticles(50);
+  const [articles, categories] = await Promise.all([
+    getPublishedArticles(50),
+    getCategories(),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
@@ -28,7 +33,14 @@ export default async function ArticlesPage() {
             The latest writing from InkSpace authors.
           </p>
 
-          <div className="mt-10">
+          <div className="mt-8">
+            <SearchForm />
+          </div>
+          <div className="mt-5">
+            <CategoryNav categories={categories} />
+          </div>
+
+          <div className="mt-8">
             {articles.length > 0 ? (
               <ArticleList items={articles} />
             ) : (

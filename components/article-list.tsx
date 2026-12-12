@@ -20,8 +20,14 @@ export function ArticleList({ items }: { items: ArticleSummary[] }) {
               </p>
             )}
             <p className="mt-3 text-sm text-ink-muted">
-              {a.authorName}, {formatDate(a.publishedAt)}, {a.readingTime} min
-              read
+              {[
+                a.categoryName,
+                a.authorName,
+                formatDate(a.publishedAt),
+                `${a.readingTime} min read`,
+              ]
+                .filter(Boolean)
+                .join(", ")}
             </p>
           </Link>
         </li>

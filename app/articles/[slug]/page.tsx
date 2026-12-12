@@ -22,12 +22,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
+    keywords: a.tags.length ? a.tags : undefined,
     alternates: { canonical: `/articles/${a.slug}` },
     openGraph: {
       type: "article",
       title,
       description,
       authors: [a.authorName],
+      tags: a.tags.length ? a.tags : undefined,
       ...(a.publishedAt
         ? { publishedTime: new Date(a.publishedAt).toISOString() }
         : {}),
@@ -46,6 +48,8 @@ export default async function ArticlePage({ params }: Props) {
     "@type": "Article",
     headline: a.seoTitle || a.title,
     description: a.seoDescription || a.excerpt || undefined,
+    articleSection: a.categoryName || undefined,
+    keywords: a.tags.length ? a.tags.join(", ") : undefined,
     datePublished: a.publishedAt
       ? new Date(a.publishedAt).toISOString()
       : undefined,
@@ -59,12 +63,22 @@ export default async function ArticlePage({ params }: Props) {
 
       <main className="flex-1">
         <article className="mx-auto max-w-3xl px-6 pb-24 pt-12">
-          <Link
-            href="/articles"
-            className="text-sm text-ink-soft transition-colors hover:text-ink"
-          >
-            All articles
-          </Link>
+          <div className="flex items-center gap-4 text-sm">
+            <Link
+              href="/articles"
+              className="text-ink-soft transition-colors hover:text-ink"
+            >
+              All articles
+            </Link>
+            {a.categorySlug && a.categoryName && (
+              <Link
+                href={`/categories/${a.categorySlug}`}
+                className="font-medium text-rust underline-offset-4 hover:underline"
+              >
+                {a.categoryName}
+              </Link>
+            )}
+          </div>
 
           <h1 className="mt-8 font-display text-[36px] font-medium leading-[1.08] tracking-[-0.03em] sm:text-[52px]">
             {a.title}
@@ -82,6 +96,21 @@ export default async function ArticlePage({ params }: Props) {
           <div className="mt-10 border-t border-rule pt-10">
             <ArticleBody content={a.content} />
           </div>
+
+          {a.tags.length > 0 && (
+            <ul className="mt-12 flex flex-wrap gap-2 border-t border-rule pt-6">
+              {a.tags.map((tag) => (
+                <li key={tag}>
+                  <Link
+                    href={`/tags/${tag}`}
+                    className="inline-flex h-8 items-center rounded-md border border-rule-strong px-3 text-sm text-ink-soft outline-none transition-colors hover:border-ink-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-rust/40"
+                  >
+                    {tag}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </article>
       </main>
 

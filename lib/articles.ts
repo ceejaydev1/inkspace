@@ -12,6 +12,7 @@ import {
   type Timestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { slugify } from "@/lib/slug";
 
 export type ArticleStatus = "draft" | "pending" | "published" | "rejected";
 
@@ -24,6 +25,9 @@ export type Article = {
   excerpt: string;
   content: string; // the editor document, stored as a JSON string
   contentHtml: string;
+  categorySlug?: string;
+  categoryName?: string;
+  tags?: string[];
   status: ArticleStatus;
   readingTime: number;
   wordCount: number;
@@ -37,6 +41,9 @@ export type Draft = {
   content: string;
   contentHtml: string;
   wordCount: number;
+  categorySlug: string;
+  categoryName: string;
+  tags: string[];
 };
 
 export function countWords(text: string) {
@@ -48,19 +55,9 @@ export function readingTime(words: number) {
   return Math.max(1, Math.ceil(words / 200));
 }
 
-function slugify(text: string) {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-}
-
 // The article id suffix keeps every slug unique.
 function makeSlug(title: string, id: string) {
-  return `${slugify(title) || "untitled"}-${id.slice(0, 6).toLowerCase()}`;
+  return `${slugify(title).slice(0, 60) || "untitled"}-${id.slice(0, 6).toLowerCase()}`;
 }
 
 export function newArticleId() {
@@ -80,6 +77,9 @@ export async function createArticle(
     excerpt: d.excerpt,
     content: d.content,
     contentHtml: d.contentHtml,
+    categorySlug: d.categorySlug,
+    categoryName: d.categoryName,
+    tags: d.tags,
     status: "draft",
     seoTitle: "",
     seoDescription: "",
@@ -102,6 +102,9 @@ export async function updateArticle(
     excerpt: d.excerpt,
     content: d.content,
     contentHtml: d.contentHtml,
+    categorySlug: d.categorySlug,
+    categoryName: d.categoryName,
+    tags: d.tags,
     readingTime: readingTime(d.wordCount),
     wordCount: d.wordCount,
     updatedAt: serverTimestamp(),
