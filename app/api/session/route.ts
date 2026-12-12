@@ -22,8 +22,10 @@ export async function POST(req: Request) {
     return res;
   } catch (err) {
     console.error("SESSION ERROR:", err);
+    // Temporary: return the reason so it can be read in the browser.
+    // Remove the "error" field once everything works.
     return NextResponse.json(
-      { ok: false, error: String(err) },
+      { ok: false, error: String(err).slice(0, 300) },
       { status: 401 }
     );
   }
