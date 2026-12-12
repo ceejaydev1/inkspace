@@ -96,6 +96,14 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           required
         />
+        <div className="-mt-2 text-right">
+          <Link
+            href="/forgot-password"
+            className="text-sm font-medium text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <FormError message={error} />
         <PrimaryButton type="submit" loading={loading}>
           {loading ? "Logging in" : "Log in"}
