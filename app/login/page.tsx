@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   signInWithEmailAndPassword,
@@ -22,7 +21,6 @@ import {
 import { startSession, homeFor } from "@/lib/session";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -36,12 +34,13 @@ export default function LoginPage() {
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
       const role = await startSession(cred.user);
-      router.push(homeFor(role));
+      // Full page load, so the server sees the new session cookie
+      window.location.assign(homeFor(role));
+      return; // keep the button in its loading state while the page changes
     } catch (err) {
       setError(authErrorMessage(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }
 
   async function handleGoogle() {
@@ -50,12 +49,12 @@ export default function LoginPage() {
     try {
       const cred = await signInWithPopup(auth, new GoogleAuthProvider());
       const role = await startSession(cred.user);
-      router.push(homeFor(role));
+      window.location.assign(homeFor(role));
+      return;
     } catch (err) {
       setError(authErrorMessage(err));
-    } finally {
-      setGoogleLoading(false);
     }
+    setGoogleLoading(false);
   }
 
   return (
