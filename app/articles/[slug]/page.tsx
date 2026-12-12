@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { ArticleBody } from "@/components/article-body";
 import { LikeButton } from "@/components/like-button";
 import { BookmarkButton } from "@/components/bookmark-button";
+import { Comments } from "@/components/comments";
 import { getArticleBySlug } from "@/lib/articles-server";
 import { SITE_URL, formatDate } from "@/lib/site";
 
@@ -66,10 +67,7 @@ export default async function ArticlePage({ params }: Props) {
       <main className="flex-1">
         <article className="mx-auto max-w-3xl px-6 pb-24 pt-12">
           <div className="flex items-center gap-4 text-sm">
-            <Link
-              href="/articles"
-              className="text-ink-soft transition-colors hover:text-ink"
-            >
+            <Link href="/articles" className="text-ink-soft transition-colors hover:text-ink">
               All articles
             </Link>
             {a.categorySlug && a.categoryName && (
@@ -86,13 +84,10 @@ export default async function ArticlePage({ params }: Props) {
             {a.title}
           </h1>
           {a.excerpt && (
-            <p className="mt-4 text-[19px] leading-relaxed text-ink-soft">
-              {a.excerpt}
-            </p>
+            <p className="mt-4 text-[19px] leading-relaxed text-ink-soft">{a.excerpt}</p>
           )}
           <p className="mt-6 text-sm text-ink-muted">
-            {a.authorName}, {formatDate(a.publishedAt)}, {a.readingTime} min
-            read
+            {a.authorName}, {formatDate(a.publishedAt)}, {a.readingTime} min read
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -123,6 +118,8 @@ export default async function ArticlePage({ params }: Props) {
               ))}
             </ul>
           )}
+
+          <Comments articleId={a.id} />
         </article>
       </main>
 
