@@ -87,7 +87,17 @@ export default async function ArticlePage({ params }: Props) {
             <p className="mt-4 text-[19px] leading-relaxed text-ink-soft">{a.excerpt}</p>
           )}
           <p className="mt-6 text-sm text-ink-muted">
-            {a.authorName}, {formatDate(a.publishedAt)}, {a.readingTime} min read
+            {a.authorId ? (
+              <Link
+                href={`/authors/${a.authorId}`}
+                className="font-medium text-ink underline-offset-4 hover:underline"
+              >
+                {a.authorName}
+              </Link>
+            ) : (
+              a.authorName
+            )}
+            , {formatDate(a.publishedAt)}, {a.readingTime} min read
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">

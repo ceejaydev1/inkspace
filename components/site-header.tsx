@@ -21,6 +21,12 @@ export function SiteHeader() {
         >
           Articles
         </Link>
+        <Link
+            href="/authors"
+            className="hidden font-medium text-ink-soft transition-colors hover:text-ink sm:inline"
+          >
+            Authors
+          </Link>
           {loading ? null : user ? (
             <>
               {canWrite && (

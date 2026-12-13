@@ -97,6 +97,14 @@ export function UserMenu({ links = [] }: { links?: MenuLink[] }) {
             >
               Saved articles
             </Link>
+            <Link
+              href="/settings/profile"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className={item}
+            >
+              Profile
+            </Link>
             {links.map((link) => (
               <Link
                 key={link.href}
@@ -107,6 +115,7 @@ export function UserMenu({ links = [] }: { links?: MenuLink[] }) {
               >
                 {link.label}
               </Link>
+              
             ))}
           </div>
           )}

@@ -9,6 +9,7 @@ export type ArticleSummary = {
   slug: string;
   title: string;
   excerpt: string;
+  authorId: string;
   authorName: string;
   readingTime: number;
   publishedAt: number;
@@ -36,6 +37,7 @@ function toSummary(id: string, x: DocumentData): ArticleSummary {
     slug: x.slug ?? "",
     title: x.title ?? "",
     excerpt: x.excerpt ?? "",
+    authorId: x.authorId ?? "",
     authorName: x.authorName ?? "",
     readingTime: x.readingTime ?? 1,
     publishedAt: ms(x.publishedAt),
@@ -60,6 +62,7 @@ export async function getPublishedArticles(
         "slug",
         "title",
         "excerpt",
+        "authorId",
         "authorName",
         "readingTime",
         "publishedAt",
@@ -180,4 +183,77 @@ export async function searchArticles(q: string) {
   return scored
     .sort((x, y) => y.score - x.score || y.a.publishedAt - x.a.publishedAt)
     .map((x) => x.a);
+}
+
+export type Author = {
+  id: string;
+  name: string;
+  bio: string;
+  role: "author" | "admin";
+};
+
+const UID = /^[A-Za-z0-9]{6,128}$/;
+
+function toAuthor(d: FirebaseFirestore.DocumentSnapshot): Author | null {
+  if (!d.exists || d.get("status") === "deactivated") return null;
+  const role = d.get("role");
+  if (role !== "author" && role !== "admin") return null;
+  return {
+    id: d.id,
+    name: String(d.get("displayName") || "Author"),
+    bio: String(d.get("bio") ?? ""),
+    role,
+  };
+}
+
+export const getAuthor = cache(async (id: string): Promise<Author | null> => {
+  if (!UID.test(id)) return null;
+  try {
+    return toAuthor(await adminDb.doc(`users/${id}`).get());
+  } catch (err) {
+    console.error("Could not load author:", err);
+    return null;
+  }
+});
+
+export async function getArticlesByAuthor(id: string): Promise<ArticleSummary[]> {
+  if (!UID.test(id)) return [];
+  try {
+    const snap = await adminDb
+      .collection("articles")
+      .where("authorId", "==", id)
+      .where("status", "==", "published")
+      .limit(200)
+      .get();
+    return snap.docs
+      .map((d) => toSummary(d.id, d.data()))
+      .sort((a, b) => b.publishedAt - a.publishedAt);
+  } catch (err) {
+    console.error("Could not load author articles:", err);
+    return [];
+  }
+}
+
+// Authors who have at least one published article, most articles first.
+export async function getAuthors(): Promise<(Author & { articleCount: number })[]> {
+  const all = await getPublishedArticles(POOL);
+  const counts = new Map<string, number>();
+  for (const a of all) {
+    if (a.authorId) counts.set(a.authorId, (counts.get(a.authorId) ?? 0) + 1);
+  }
+  const ids = [...counts.keys()].filter((id) => UID.test(id)).slice(0, 60);
+  if (ids.length === 0) return [];
+
+  try {
+    const docs = await adminDb.getAll(...ids.map((id) => adminDb.doc(`users/${id}`)));
+    return docs
+      .flatMap((d) => {
+        const author = toAuthor(d);
+        return author ? [{ ...author, articleCount: counts.get(d.id) ?? 0 }] : [];
+      })
+      .sort((a, b) => b.articleCount - a.articleCount);
+  } catch (err) {
+    console.error("Could not load authors:", err);
+    return [];
+  }
 }
