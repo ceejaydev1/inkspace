@@ -13,6 +13,7 @@ type Row = {
   name: string;
   email: string;
   role: Role;
+  active: boolean;
   createdAt: number;
 };
 
@@ -26,12 +27,28 @@ function asRole(value: unknown): Role {
   return value === "admin" || value === "author" ? value : "reader";
 }
 
+async function post(url: string, body: object): Promise<string | null> {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    return data.error ?? "Something went wrong. Try again.";
+  } catch {
+    return "Network problem. Check your connection and try again.";
+  }
+}
+
 export default function UsersPage() {
   const { user } = useAuth();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [search, setSearch] = useState("");
   const [pending, setPending] = useState<Record<string, Role>>({});
-  const [savingUid, setSavingUid] = useState<string | null>(null);
+  const [busyUid, setBusyUid] = useState<string | null>(null);
+  const [confirmUid, setConfirmUid] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -43,6 +60,7 @@ export default function UsersPage() {
           name: (d.get("displayName") as string) || "Unnamed",
           email: (d.get("email") as string) || "",
           role: asRole(d.get("role")),
+          active: d.get("status") !== "deactivated",
           createdAt: d.get("createdAt")?.toMillis?.() ?? 0,
         }));
         setRows(items.sort((a, b) => b.createdAt - a.createdAt));
@@ -63,41 +81,52 @@ export default function UsersPage() {
     );
   }, [rows, search]);
 
-  async function save(row: Row) {
+  function clearPending(uid: string) {
+    setPending(({ [uid]: _removed, ...rest }) => rest);
+  }
+
+  async function saveRole(row: Row) {
     const role = pending[row.uid];
     if (!role || role === row.role) return;
 
-    setSavingUid(row.uid);
+    setBusyUid(row.uid);
     setError("");
     setNotice("");
-    try {
-      const res = await fetch("/api/admin/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: row.uid, role }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error ?? "Could not change the role. Try again.");
-      } else {
-        setRows(
-          (prev) => prev?.map((r) => (r.uid === row.uid ? { ...r, role } : r)) ?? prev
-        );
-        setNotice(`${row.name} is now ${role}. They need to log in again.`);
-        setPending(({ [row.uid]: _removed, ...rest }) => rest);
-      }
-    } catch (err) {
-      console.error(err);
-      setError("Could not change the role. Try again.");
+    const problem = await post("/api/admin/users", { uid: row.uid, role });
+    if (problem) {
+      setError(problem);
+    } else {
+      setRows((prev) => prev?.map((r) => (r.uid === row.uid ? { ...r, role } : r)) ?? prev);
+      setNotice(`${row.name} is now ${role}. They need to log in again.`);
+      clearPending(row.uid);
     }
-    setSavingUid(null);
+    setBusyUid(null);
+  }
+
+  async function setActive(row: Row, active: boolean) {
+    setBusyUid(row.uid);
+    setError("");
+    setNotice("");
+    const problem = await post("/api/admin/users/status", { uid: row.uid, active });
+    if (problem) {
+      setError(problem);
+    } else {
+      setRows((prev) => prev?.map((r) => (r.uid === row.uid ? { ...r, active } : r)) ?? prev);
+      setNotice(
+        active
+          ? `${row.name} can log in again.`
+          : `${row.name} has been deactivated and signed out.`
+      );
+    }
+    setConfirmUid(null);
+    setBusyUid(null);
   }
 
   return (
     <>
       <PageHeader
         title="Users"
-        description="Everyone with an InkSpace account. Change a role to give someone access to writing or administration."
+        description="Everyone with an InkSpace account. Change a role, or deactivate an account to block it."
       />
 
       <div className="mt-8">
@@ -143,6 +172,7 @@ export default function UsersPage() {
               const isMe = row.uid === user?.uid;
               const selected = pending[row.uid] ?? row.role;
               const changed = selected !== row.role;
+              const busy = busyUid === row.uid;
               return (
                 <li
                   key={row.uid}
@@ -154,6 +184,11 @@ export default function UsersPage() {
                       {isMe && (
                         <span className="ml-2 text-sm font-normal text-ink-muted">
                           (you)
+                        </span>
+                      )}
+                      {!row.active && (
+                        <span className="ml-2 rounded border border-alert/30 px-1.5 py-0.5 text-xs font-medium text-alert">
+                          Deactivated
                         </span>
                       )}
                     </p>
@@ -174,11 +209,11 @@ export default function UsersPage() {
                       Administrator
                     </span>
                   ) : (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <select
                         aria-label={`Role for ${row.name}`}
                         value={selected}
-                        disabled={savingUid === row.uid}
+                        disabled={busy}
                         onChange={(e) =>
                           setPending((p) => ({
                             ...p,
@@ -193,28 +228,70 @@ export default function UsersPage() {
                           </option>
                         ))}
                       </select>
+
                       {changed && (
                         <>
                           <button
                             type="button"
-                            onClick={() => save(row)}
-                            disabled={savingUid === row.uid}
+                            onClick={() => saveRole(row)}
+                            disabled={busy}
                             className="h-9 rounded-md bg-ink px-3 text-sm font-medium text-paper outline-none hover:bg-black focus-visible:ring-2 focus-visible:ring-rust/40 disabled:opacity-60"
                           >
-                            {savingUid === row.uid ? "Saving" : "Save"}
+                            {busy ? "Saving" : "Save"}
                           </button>
                           <button
                             type="button"
-                            onClick={() =>
-                              setPending(({ [row.uid]: _removed, ...rest }) => rest)
-                            }
-                            disabled={savingUid === row.uid}
+                            onClick={() => clearPending(row.uid)}
+                            disabled={busy}
                             className="h-9 px-2 text-sm font-medium text-ink-soft hover:text-ink"
                           >
                             Cancel
                           </button>
                         </>
                       )}
+
+                      {!changed &&
+                        (row.active ? (
+                          row.role !== "admin" &&
+                          (confirmUid === row.uid ? (
+                            <span className="flex items-center gap-3 text-sm">
+                              <span className="text-ink-soft">Block this account?</span>
+                              <button
+                                type="button"
+                                onClick={() => setActive(row, false)}
+                                disabled={busy}
+                                className="font-medium text-alert hover:underline disabled:opacity-60"
+                              >
+                                {busy ? "Working" : "Deactivate"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmUid(null)}
+                                disabled={busy}
+                                className="text-ink-soft hover:text-ink"
+                              >
+                                Cancel
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmUid(row.uid)}
+                              className="h-9 px-2 text-sm text-ink-soft hover:text-alert"
+                            >
+                              Deactivate
+                            </button>
+                          ))
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setActive(row, true)}
+                            disabled={busy}
+                            className="h-9 rounded-md border border-rule-strong px-3 text-sm font-medium outline-none hover:border-ink-muted focus-visible:ring-2 focus-visible:ring-rust/40 disabled:opacity-60"
+                          >
+                            {busy ? "Working" : "Reactivate"}
+                          </button>
+                        ))}
                     </div>
                   )}
                 </li>

@@ -24,6 +24,8 @@ export function authErrorMessage(err: unknown): string {
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return ""; // the user closed the popup, so there is nothing to report
+    case "auth/user-disabled":
+      return "This account has been deactivated. Contact the site administrator.";
     default:
       return "Something went wrong. Please try again.";
   }
